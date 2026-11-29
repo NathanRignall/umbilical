@@ -93,3 +93,25 @@ export function returnUrl(originalUrl: string | null): string | null {
   if (PROBE_HOSTS.has(u.hostname.toLowerCase()) || PROBE_PATHS.test(u.pathname)) return null
   return u.href
 }
+
+export interface EventLink {
+  label: string
+  url: string
+  description?: string
+}
+
+export interface PortalEvent {
+  name: string
+  emoji: string
+  links: EventLink[]
+}
+
+/** The event on right now (from the server's EVENT_FILE), or null. Never throws. */
+export async function fetchEvent(): Promise<PortalEvent | null> {
+  try {
+    const res = await fetch('/api/event')
+    return res.ok ? await res.json() : null
+  } catch {
+    return null
+  }
+}

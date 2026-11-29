@@ -40,6 +40,33 @@ The full API reference is on your console under **Network → Settings → Contr
 5. **Firewall:** on zone-based firewall setups, make sure the **Hotspot** zone may reach the portal
    host on TCP 80.
 
+## Event links on the welcome page
+
+Show links for whatever's on (a party, say) on the "you're in" screen after a guest joins:
+
+```nix
+services.umbilical.event = {
+  name = "Wombsgiving";
+  emoji = "🦃";
+  links = [
+    { label = "Wombsgiving Hub"; url = "https://communalwomb.com/party"; description = "schedule, menu & playlist"; }
+  ];
+  # Optional, RFC 3339: only show it while the event is on.
+  start = "2026-11-27T12:00:00Z";
+  end = "2026-11-28T12:00:00Z";
+};
+```
+
+The module writes this to a JSON file and points `EVENT_FILE` at it. To edit it without
+rebuilding, set `eventFile = "/some/event.json";` instead (same shape, re-read on every request).
+Without NixOS, set `EVENT_FILE` yourself. Non-http(s) links and bad times are logged and skipped.
+
+**Opening in the real browser.** Phones show the portal in a small Wi-Fi sign-in window, and
+neither iOS nor Android offers a reliable way for a page to open a link in Safari or Chrome from it.
+The links are plain absolute links without `target`, which is the form reported to hand off to
+Safari on iOS once the device is online (`target="_blank"` is reported not to). Because that isn't
+guaranteed, each link also has a **copy link** button (it works on the plain-http portal).
+
 ## Deploy on NixOS (e.g. a Raspberry Pi)
 
 The flake exports a package and a NixOS module. In your system flake:

@@ -30,6 +30,8 @@ pub struct Config {
     pub static_dir: PathBuf,
     pub backend: Backend,
     pub limits: GuestLimits,
+    /// JSON describing the current event and its links (see event.rs). None = no event.
+    pub event_file: Option<PathBuf>,
 }
 
 impl Config {
@@ -65,7 +67,9 @@ impl Config {
             tx_kbps: num("GUEST_TX_KBPS")?,
         };
 
-        Ok(Self { listen, static_dir, backend, limits })
+        let event_file = var("EVENT_FILE").map(PathBuf::from);
+
+        Ok(Self { listen, static_dir, backend, limits, event_file })
     }
 }
 

@@ -8,6 +8,16 @@ self:
     services.umbilical = {
       enable = true;
       unifi.mock = true;
+      event = {
+        name = "Wombsgiving";
+        emoji = "🦃";
+        links = [
+          {
+            label = "Wombsgiving Hub";
+            url = "https://communalwomb.com/party";
+          }
+        ];
+      };
     };
   };
 
@@ -21,6 +31,9 @@ self:
         "-d '{\"site\":\"default\",\"clientMac\":\"1c:71:25:63:e4:24\"}'"
     )
     assert "expiresAt" in out, out
+    # The current event's links, for the welcome page.
+    ev = machine.succeed("curl -sf http://localhost/api/event")
+    assert '"name":"Wombsgiving"' in ev and "https://communalwomb.com/party" in ev, ev
     # Service runs unprivileged.
     machine.succeed("test \"$(systemctl show -p User --value umbilical)\" != root")
   '';

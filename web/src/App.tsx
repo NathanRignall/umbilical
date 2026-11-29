@@ -1,11 +1,11 @@
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Background } from './components/Background'
 import { Born } from './components/Born'
 import { Title } from './components/Title'
 import { WombButton } from './components/WombButton'
 import { portalConfig } from './config'
-import { authorize, joinedUrl, readPortalParams } from './lib/portal'
+import { type PortalEvent, authorize, fetchEvent, joinedUrl, readPortalParams } from './lib/portal'
 import { wombSticker } from './stickers'
 
 type Status =
@@ -16,6 +16,11 @@ type Status =
 
 export default function App() {
   const params = useMemo(() => readPortalParams(), [])
+  // Fetched up front so the event's links are ready when the welcome screen appears.
+  const [event, setEvent] = useState<PortalEvent | null>(null)
+  useEffect(() => {
+    fetchEvent().then(setEvent)
+  }, [])
   const [status, setStatus] = useState<Status>(() =>
     params.joined ? { kind: 'connected', expiresAt: params.expiresAt, instant: true } : { kind: 'idle' },
   )
@@ -88,6 +93,7 @@ export default function App() {
               expiresAt={status.expiresAt}
               originalUrl={params.originalUrl}
               instant={status.instant}
+              event={event}
             />
           )}
         </AnimatePresence>
