@@ -1,4 +1,5 @@
 mod config;
+mod event;
 mod unifi;
 
 use std::{collections::HashMap, net::SocketAddr, sync::Arc, time::Duration};
@@ -26,6 +27,7 @@ use unifi::UniFi;
 struct AppState {
     unifi: Option<UniFi>,
     limits: GuestLimits,
+    event_file: Option<std::path::PathBuf>,
 }
 
 #[tokio::main]
@@ -48,7 +50,10 @@ async fn main() -> anyhow::Result<()> {
             None
         }
     };
-    let state = Arc::new(AppState { unifi, limits: cfg.limits.clone() });
+    let state = Arc::new(AppState { unifi, limits: cfg.limits.clone(), event_file: cfg.event_file.clone() });
+    if let Some(path) = &cfg.event_file {
+        info!(path = %path.display(), "event links from file");
+    }
 
     // Every unknown path (notably /guest/s/<site>/) gets the SPA. Captive
     // portal browsers cache aggressively, so tell them not to.
@@ -58,6 +63,7 @@ async fn main() -> anyhow::Result<()> {
     let app = Router::new()
         .route("/api/health", get(|| async { "ok" }))
         .route("/api/authorize", post(authorize))
+        .route("/api/event", get(current_event))
         .with_state(state)
         .fallback_service(spa)
         .layer(middleware::from_fn(log_page_visit))
@@ -74,6 +80,12 @@ async fn main() -> anyhow::Result<()> {
         .with_graceful_shutdown(shutdown())
         .await?;
     Ok(())
+}
+
+/// The current event and its links for the welcome page; `null` when there's none right now.
+async fn current_event(State(state): State<Arc<AppState>>) -> Json<Option<event::Event>> {
+    let Some(path) = &state.event_file else { return Json(None) };
+    Json(event::current(path, std::time::SystemTime::now()).await)
 }
 
 async fn shutdown() {

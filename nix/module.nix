@@ -71,6 +71,75 @@ in
       };
     };
 
+    event = mkOption {
+      default = null;
+      description = ''
+        The event on right now (e.g. a party), shown on the welcome page after a guest joins,
+        with links to open. Links are plain web links; phones may open them inside the Wi-Fi
+        sign-in window rather than the real browser, so each also has a "copy link" button.
+      '';
+      example = lib.literalExpression ''
+        {
+          name = "Wombsgiving";
+          emoji = "🦃";
+          links = [ { label = "Wombsgiving Hub"; url = "https://communalwomb.com/party"; } ];
+          end = "2026-11-28T12:00:00Z";
+        }
+      '';
+      type = types.nullOr (
+        types.submodule {
+          options = {
+            name = mkOption { type = types.str; };
+            emoji = mkOption {
+              type = types.str;
+              default = "";
+            };
+            links = mkOption {
+              default = [ ];
+              type = types.listOf (
+                types.submodule {
+                  options = {
+                    label = mkOption { type = types.str; };
+                    url = mkOption {
+                      type = types.strMatching "https?://.+";
+                      description = "http(s) link.";
+                    };
+                    description = mkOption {
+                      type = types.nullOr types.str;
+                      default = null;
+                    };
+                  };
+                }
+              );
+            };
+            start = mkOption {
+              type = types.nullOr types.str;
+              default = null;
+              example = "2026-11-27T12:00:00Z";
+              description = "RFC 3339 time from which to show the event. null = straight away.";
+            };
+            end = mkOption {
+              type = types.nullOr types.str;
+              default = null;
+              example = "2026-11-28T12:00:00Z";
+              description = "RFC 3339 time after which the event is hidden. null = never.";
+            };
+          };
+        }
+      );
+    };
+
+    eventFile = mkOption {
+      type = types.nullOr types.path;
+      default = null;
+      example = "/var/lib/umbilical-event/event.json";
+      description = ''
+        Use this JSON file for the event instead of {option}`event`, e.g. one you edit by hand
+        (it is re-read on every request, so changes apply without a restart). Same shape as
+        {option}`event`. It must be readable by the service.
+      '';
+    };
+
     environmentFile = mkOption {
       type = types.nullOr types.path;
       default = null;
@@ -135,6 +204,17 @@ in
         GUEST_DATA_LIMIT_MB = lib.mapNullable toString cfg.guest.dataLimitMB;
         GUEST_RX_KBPS = lib.mapNullable toString cfg.guest.rxKbps;
         GUEST_TX_KBPS = lib.mapNullable toString cfg.guest.txKbps;
+        EVENT_FILE =
+          if cfg.eventFile != null then
+            toString cfg.eventFile
+          else if cfg.event != null then
+            toString (
+              pkgs.writeText "umbilical-event.json" (
+                builtins.toJSON (lib.filterAttrsRecursive (_: v: v != null) cfg.event)
+              )
+            )
+          else
+            null;
       };
 
       serviceConfig = {

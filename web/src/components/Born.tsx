@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
-import { returnUrl } from '../lib/portal'
+import { type PortalEvent, returnUrl } from '../lib/portal'
+import { EventCard } from './EventCard'
 
 // Where the womb button sits, as a fraction of the viewport. The reveal starts here.
 const ORIGIN = { x: 0.5, y: 0.62 }
@@ -12,10 +13,12 @@ interface Props {
   originalUrl: string | null
   /** Already joined (after the reload): show the final state with no animation. */
   instant?: boolean
+  /** The event on right now, with links to show. */
+  event?: PortalEvent | null
 }
 
 /** The womb opens out from the button into the welcome. */
-export function Born({ title, subtitle, wombSticker, expiresAt, originalUrl, instant = false }: Props) {
+export function Born({ title, subtitle, wombSticker, expiresAt, originalUrl, instant = false, event }: Props) {
   const backTo = returnUrl(originalUrl)
 
   return (
@@ -57,6 +60,7 @@ export function Born({ title, subtitle, wombSticker, expiresAt, originalUrl, ins
               {new Date(expiresAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
             </p>
           )}
+          {event && <EventCard event={event} />}
           {/* Only when there's a real page to go back to. Usually there isn't (the phone's own
               connectivity check), and the sign-in sheet's own "Done" closes it instead. */}
           {backTo && (
