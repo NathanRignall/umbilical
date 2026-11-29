@@ -1505,7 +1505,6 @@ dependencies = [
  "anyhow",
  "axum",
  "humantime",
- "ipnet",
  "reqwest",
  "serde",
  "serde_json",

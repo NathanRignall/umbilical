@@ -1,6 +1,4 @@
-mod admin;
 mod config;
-mod grants;
 mod unifi;
 
 use std::{collections::HashMap, net::SocketAddr, sync::Arc, time::Duration};
@@ -13,7 +11,6 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, post},
 };
-use ipnet::IpNet;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tower_http::{
@@ -29,14 +26,6 @@ use unifi::UniFi;
 struct AppState {
     unifi: Option<UniFi>,
     limits: GuestLimits,
-    grants: grants::Grants,
-    site: String,
-    admin_subnets: Vec<IpNet>,
-    groups: std::collections::BTreeMap<String, config::Group>,
-    qr_key: Option<String>,
-    public_url: Option<String>,
-    /// One firewall-policy update at a time, so overlapping clicks can't finish out of order.
-    sync_lock: tokio::sync::Mutex<()>,
 }
 
 #[tokio::main]
@@ -59,26 +48,7 @@ async fn main() -> anyhow::Result<()> {
             None
         }
     };
-    let state = Arc::new(AppState {
-        unifi,
-        limits: cfg.limits.clone(),
-        grants: grants::Grants::load(cfg.state_dir.clone()).await,
-        site: cfg.site.clone(),
-        admin_subnets: cfg.admin_subnets.clone(),
-        groups: cfg.groups.clone(),
-        sync_lock: Default::default(),
-        qr_key: cfg.qr_key.clone(),
-        public_url: cfg.public_url.clone(),
-    });
-    if state.admin_subnets.is_empty() {
-        info!("admin page disabled (ADMIN_ALLOWED_SUBNETS not set)");
-    } else {
-        info!(subnets = ?state.admin_subnets, "admin page enabled");
-    }
-    for (id, g) in &state.groups {
-        info!(group = %id, policy = %g.policy, self_service_minutes = ?g.self_service_minutes, "access group");
-    }
-    tokio::spawn(admin::run_expiry(state.clone()));
+    let state = Arc::new(AppState { unifi, limits: cfg.limits.clone() });
 
     // Every unknown path (notably /guest/s/<site>/) gets the SPA. Captive
     // portal browsers cache aggressively, so tell them not to.
@@ -88,13 +58,9 @@ async fn main() -> anyhow::Result<()> {
     let app = Router::new()
         .route("/api/health", get(|| async { "ok" }))
         .route("/api/authorize", post(authorize))
-        .route("/api/admin/guests", get(admin::list))
-        .route("/api/admin/access/{group}/{mac}", post(admin::grant).delete(admin::revoke))
-        .route("/api/access/{group}", post(admin::self_service))
-        .with_state(state.clone())
+        .with_state(state)
         .fallback_service(spa)
         .layer(middleware::from_fn(log_page_visit))
-        .layer(middleware::from_fn_with_state(state, admin::guard))
         .layer(SetResponseHeaderLayer::if_not_present(
             header::CACHE_CONTROL,
             header::HeaderValue::from_static("no-store"),
