@@ -65,8 +65,7 @@ Without NixOS, set `EVENT_FILE` yourself. Non-http(s) links and bad times are lo
 neither iOS nor Android offers a reliable way for a page to open a link in Safari or Chrome from it.
 The links are plain absolute links without `target`, which is the form reported to hand off to
 Safari on iOS once the device is online (`target="_blank"` is reported not to). Because that isn't
-guaranteed, each link also has a **copy link** button (it works on the plain-http portal), and the
-card tells guests to paste it into their browser if it opens in the little window.
+guaranteed, each link also has a **copy link** button (it works on the plain-http portal).
 
 ## Deploy on NixOS (e.g. a Raspberry Pi)
 
