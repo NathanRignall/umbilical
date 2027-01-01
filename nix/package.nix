@@ -32,6 +32,10 @@ rustPlatform.buildRustPackage {
 
   nativeBuildInputs = [ makeWrapper ];
 
+  # From 26.11, nixpkgs makes crates link its own C libraries, and aws-lc-sys then fails to
+  # build without one. Keep the copy the crate vendors. Ignored by older nixpkgs.
+  dontCargoUseSystemLibs = true;
+
   # Bake the built page in; STATIC_DIR can still override it.
   postInstall = ''
     wrapProgram $out/bin/unifi-portal --set-default STATIC_DIR ${web}
