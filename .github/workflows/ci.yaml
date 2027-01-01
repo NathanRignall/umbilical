@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # nixpkgs changes even when this repository doesn't
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Builds the package, then boots it in a VM and walks the guest flow (nix/test.nix)
+  nixos:
+    name: ${{ matrix.nixpkgs }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # The release flake.nix uses, and what hosts that follow unstable build with
+        nixpkgs: [nixos-26.05, nixos-unstable]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@v32
+      - name: Build and run the VM test
+        run: >-
+          nix build .#checks.x86_64-linux.vm --no-link --print-build-logs
+          --no-write-lock-file
+          --override-input nixpkgs github:NixOS/nixpkgs/${{ matrix.nixpkgs }}
